@@ -1,8 +1,12 @@
 ---
 ---
-<div class="row">
+{% assign preview = nil %}
+{% if site.enable_publication_thumbnails %}
+  {% assign preview = entry.preview %}
+{% endif %}
+<div class="row{% if preview %} publication-with-preview{% endif %}">
   {% if site.enable_publication_thumbnails %}
-    <div class="col col-sm-2 abbr">
+    {% capture venue %}
       {%- if entry.abbr -%}
         {%- if site.data.venues[entry.abbr] -%}
           {% assign venue_style = null %}
@@ -25,27 +29,35 @@
           <abbr class="badge rounded">{{ entry.abbr }}</abbr>
         {% endif %}
       {% endif %}
-      {% if entry.preview %}
-        {% if entry.preview contains '://' %}
-          <img class="preview z-depth-1 rounded" src="{{ entry.preview }}">
+    {% endcapture %}
+    <div class="{% if preview %}col-sm-3{% else %}col col-sm-2{% endif %} abbr">
+      {% if preview %}
+        {% assign preview_alt = entry.preview_alt | default: entry.title | escape %}
+        {% if preview contains '://' %}
+          <img class="preview rounded" src="{{ preview | escape }}" alt="{{ preview_alt }}" loading="lazy">
         {% else %}
-          {% assign entry_path = entry.preview | prepend: '/assets/img/publication_preview/' %}
+          {% assign entry_path = preview | prepend: '/assets/img/publication_preview/' %}
           {%
             include figure.liquid
-            loading="eager"
+            loading="lazy"
             path=entry_path
             sizes = "200px"
-            class="preview z-depth-1 rounded"
+            class="preview rounded"
             zoomable=true
-            alt=entry.preview
+            alt=preview_alt
           %}
         {% endif %}
+      {% else %}
+        {{ venue }}
       {% endif %}
     </div>
   {% endif %}
 
   <!-- Entry bib key -->
-  <div id="{{ entry.key }}" class="{% if site.enable_publication_thumbnails %}col-sm-8{% else %}col-sm-10{% endif %}">
+  <div
+    id="{{ entry.key }}"
+    class="{% if preview %}col-sm-9{% elsif site.enable_publication_thumbnails %}col-sm-8{% else %}col-sm-10{% endif %}"
+  >
     <!-- Title -->
     <div class="title">{{ entry.title }}</div>
     <!-- Author -->
@@ -184,6 +196,9 @@
 
     <!-- Links/Buttons -->
     <div class="links">
+      {% if preview %}
+        {{ venue }}
+      {% endif %}
       {% if entry.award %}
         <a class="award btn btn-sm z-depth-0" role="button" style="padding: 0.15rem 0.5rem;">
           {%- if entry.award_name %}{{ entry.award_name }}{% else %}Awarded{% endif -%}
