@@ -4,9 +4,9 @@
 {% if site.enable_publication_thumbnails %}
   {% assign preview = entry.preview %}
 {% endif %}
-<div class="row{% if preview %} publication-with-preview{% endif %}">
+<div id="{{ entry.key }}" class="{% if preview %}illustrated-paper{% else %}row{% endif %}">
   {% if site.enable_publication_thumbnails %}
-    {% capture venue %}
+    <div class="abbr{% unless preview %} col col-sm-2{% endunless %}">
       {%- if entry.abbr -%}
         {%- if site.data.venues[entry.abbr] -%}
           {% assign venue_style = null %}
@@ -14,7 +14,7 @@
             {% assign venue_style = site.data.venues[entry.abbr].color | prepend: 'style="background-color:' | append: '"' %}
           {%- endif -%}
           <abbr
-            class="badge rounded"
+            class="badge"
             {% if venue_style %}
               {{ venue_style }}
             {% endif -%}
@@ -26,38 +26,29 @@
             {% endif %}
           </abbr>
         {% else %}
-          <abbr class="badge rounded">{{ entry.abbr }}</abbr>
+          <abbr class="badge">{{ entry.abbr }}</abbr>
         {% endif %}
       {% endif %}
-    {% endcapture %}
-    <div class="{% if preview %}col-sm-3{% else %}col col-sm-2{% endif %} abbr">
       {% if preview %}
         {% assign preview_alt = entry.preview_alt | default: entry.title | escape %}
         {% if preview contains '://' %}
-          <img class="preview rounded" src="{{ preview | escape }}" alt="{{ preview_alt }}" loading="lazy">
+          <img class="preview" src="{{ preview | escape }}" alt="{{ preview_alt }}">
         {% else %}
           {% assign entry_path = preview | prepend: '/assets/img/publication_preview/' %}
           {%
             include figure.liquid
-            loading="lazy"
+            loading="eager"
             path=entry_path
             sizes = "200px"
-            class="preview rounded"
-            zoomable=true
+            class="preview"
             alt=preview_alt
           %}
         {% endif %}
-      {% else %}
-        {{ venue }}
       {% endif %}
     </div>
   {% endif %}
 
-  <!-- Entry bib key -->
-  <div
-    id="{{ entry.key }}"
-    class="{% if preview %}col-sm-9{% elsif site.enable_publication_thumbnails %}col-sm-8{% else %}col-sm-10{% endif %}"
-  >
+  <div class="{% if preview %}paper-details{% elsif site.enable_publication_thumbnails %}col-sm-8{% else %}col-sm-10{% endif %}">
     <!-- Title -->
     <div class="title">{{ entry.title }}</div>
     <!-- Author -->
@@ -90,24 +81,18 @@
         {%- endif -%}
 
         {%- if forloop.length > 1 -%}
-          {% if forloop.first == false %},&nbsp;{% endif %}
+          {% if forloop.first == false %}, {% endif %}
           {%- if forloop.last and author_array_limit == author_array_size %}and&nbsp;{% endif -%}
         {% endif %}
+        {%- capture author_name -%}
+          <span class="author-name">{{ author.first }} {{ author_last_html }}</span>
+        {%- endcapture -%}
         {%- if author_is_self -%}
-          <em>
-            {{- author.first }}
-            {{ author_last_html -}}
-          </em>
+          <em>{{ author_name }}</em>
+        {%- elsif coauthor_url -%}
+          <a href="{{ coauthor_url }}">{{ author_name }}</a>
         {%- else -%}
-          {%- if coauthor_url -%}
-            <a href="{{ coauthor_url }}">
-              {{- author.first }}
-              {{ author_last_html -}}
-            </a>
-          {%- else -%}
-            {{- author.first }}
-            {{ author_last_html -}}
-          {% endif %}
+          {{- author_name -}}
         {%- endif -%}
       {% endfor %}
       {%- assign more_authors = author_array_size | minus: author_array_limit -%}
@@ -196,9 +181,6 @@
 
     <!-- Links/Buttons -->
     <div class="links">
-      {% if preview %}
-        {{ venue }}
-      {% endif %}
       {% if entry.award %}
         <a class="award btn btn-sm z-depth-0" role="button" style="padding: 0.15rem 0.5rem;">
           {%- if entry.award_name %}{{ entry.award_name }}{% else %}Awarded{% endif -%}
@@ -219,13 +201,13 @@
       {% endif %}
       {% if entry.pdf %}
         {% if entry.pdf contains '://' %}
-          <a href="{{ entry.pdf }}" class="btn btn-sm z-depth-0" role="button" style="padding: 0.09rem 0.5rem; font-size: .7rem;">PDF</a>
+          <a href="{{ entry.pdf }}" class="btn btn-pdf btn-sm z-depth-0" role="button">PDF</a>
         {% else %}
-          <a href="{{ entry.pdf | prepend: '/assets/pdf/' | relative_url }}" class="btn btn-sm z-depth-0" role="button" style="padding: 0.09rem 0.5rem; font-size: .7rem;">PDF</a>
+          <a href="{{ entry.pdf | prepend: '/assets/pdf/' | relative_url }}" class="btn btn-pdf btn-sm z-depth-0" role="button">PDF</a>
         {% endif %}
       {% endif %}
       {% if entry.arxiv %}
-        <a href="{{ entry.arxiv }}" class="btn btn-sm z-depth-0" role="button" style="padding: 0.09rem 0.5rem; font-size: .7rem;">arXiv</a>
+        <a href="{{ entry.arxiv }}" class="btn btn-arxiv btn-sm z-depth-0" role="button">arXiv</a>
       {% endif %}
       {% if entry.supp %}
         {% if entry.supp contains '://' %}
@@ -243,7 +225,7 @@
         <a href="{{ entry.blog }}" class="btn btn-sm z-depth-0" role="button" style="padding: 0.15rem 0.5rem;">Blog</a>
       {% endif %}
       {% if entry.code %}
-        <a href="{{ entry.code }}" class="btn btn-sm z-depth-0" role="button" style="padding: 0.09rem 0.5rem; font-size: .7rem;">Code</a>
+        <a href="{{ entry.code }}" class="btn btn-code btn-sm z-depth-0" role="button">Code</a>
       {% endif %}
       {% if entry.poster %}
         {% if entry.poster contains '://' %}
@@ -260,7 +242,7 @@
         {% endif %}
       {% endif %}
       {% if entry.website %}
-        <a href="{{ entry.website }}" class="btn btn-sm z-depth-0" role="button" style="padding: 0.09rem 0.5rem; font-size: .7rem;">Website</a>
+        <a href="{{ entry.website }}" class="btn btn-website btn-sm z-depth-0" role="button">Website</a>
       {% endif %}
       {% if entry.bibtex_show %}
         <a class="bibtex btn btn-sm z-depth-0" role="button" style="padding: 0.15rem 0.5rem; border-radius: 8px;">Cite</a>
